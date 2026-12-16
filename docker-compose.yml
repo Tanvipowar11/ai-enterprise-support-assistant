@@ -1,0 +1,24 @@
+services:
+  api:
+    build: .
+    image: support-assistant
+    env_file: .env
+    environment:
+      DATA_DIR: /data
+    ports: ["8000:8000"]
+    volumes: ["./data:/data"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 15s
+      retries: 10
+      start_period: 40s
+
+  ui:
+    image: support-assistant
+    pull_policy: never
+    command: streamlit run ui/streamlit_app.py --server.port=8501 --server.address=0.0.0.0
+    environment:
+      API_URL: http://api:8000
+    ports: ["8501:8501"]
+    depends_on:
+      api: { condition: service_healthy }
